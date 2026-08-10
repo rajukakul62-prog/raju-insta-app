@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raju Instagram Pro</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body { background: #000; color: #fff; font-family: sans-serif; margin: 0; padding-top: 10px; padding-bottom: 70px; }
+        .header-title { font-size: 20px; font-weight: bold; text-align: center; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; padding: 0 15px; }
+
+        .profile-section { display: flex; align-items: center; justify-content: space-around; padding: 10px 15px; border-bottom: 1px solid #222; }
+        
+        .story-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; cursor: pointer; position: relative; }
+        .story-container-wrapper { position: relative; display: flex; align-items: center; justify-content: center; margin-top: 35px; }
+        
+        .profile-note-bubble { position: absolute; top: -45px; left: 50%; transform: translateX(-50%); background: #262626; border: 1px solid #444; color: #fff; padding: 6px 10px; border-radius: 12px; font-size: 11px; width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; z-index: 20; box-shadow: 0 2px 6px rgba(0,0,0,0.6); display: block; text-align: center; cursor: pointer; }
+        .profile-note-bubble::after { content: ''; position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); border-width: 5px 5px 0; border-style: solid; border-color: #262626 transparent; display: block; width: 0; }
+
+        .story-ring { width: 75px; height: 75px; border-radius: 50%; border: 3px solid #ff3040; padding: 2px; background: #111; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        .story-ring img, .story-ring video { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+        
+        .story-count-badge { position: absolute; top: -4px; right: -4px; background: #0095f6; color: white; font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 10px; border: 2px solid #000; z-index: 10; display: none; }
+
+        .profile-stats { display: flex; gap: 18px; text-align: center; align-items: center; }
+        .stat-box { display: flex; flex-direction: column; font-size: 12px; color: #aaa; }
+        .stat-box b { font-size: 15px; color: #fff; }
+
+        .bio-container { padding: 10px 15px; display: flex; flex-direction: column; gap: 8px; }
+        .bio-text { font-size: 13px; text-align: left; }
+        .bio-link-list { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+        .bio-link { color: #0095f6; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; word-break: break-all; font-size: 12px; }
+        
+        .professional-dashboard-box { background: #262626; border: 1px solid #444; border-radius: 8px; padding: 10px 12px; margin-top: 8px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+        .professional-dashboard-box:active { background: #333; }
+
+        .btn-group { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+        .settings-btn { background: #262626; border: 1px solid #444; color: white; padding: 7px 14px; border-radius: 6px; font-size: 12px; cursor: pointer; flex: 1; text-align: center; }
+        .top-follow-btn { background: #0095f6; color: white; border: none; padding: 7px 18px; border-radius: 6px; font-weight: bold; font-size: 12px; cursor: pointer; flex: 1; text-align: center; }
+        .top-follow-btn.following { background: #262626; border: 1px solid #444; color: #fff; }
+
+        .add-story-main-btn { background: #0095f6; border: none; color: white; width: 34px; height: 34px; border-radius: 6px; font-size: 20px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; position: absolute; bottom: 0; right: 0; z-index: 15; border: 2px solid #000; }
+
+        .profile-tabs { display: flex; border-top: 1px solid #222; border-bottom: 1px solid #222; margin-top: 10px; }
+        .tab-item { flex: 1; text-align: center; padding: 10px; font-size: 18px; cursor: pointer; color: #777; border-bottom: 2px solid transparent; }
+        .tab-item.active { color: #fff; border-bottom-color: #fff; }
+
+        .reels-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; }
+        .reel-thumb-item { width: 100%; aspect-ratio: 9/16; background: #111; position: relative; cursor: pointer; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        .reel-thumb-item video { width: 100%; height: 100%; object-fit: cover; }
+        .reel-views-badge { position: absolute; bottom: 4px; left: 4px; font-size: 10px; color: #fff; font-weight: bold; background: rgba(0,0,0,0.6); padding: 2px 4px; border-radius: 4px; z-index: 5; }
+        
+        .reel-options-dots { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.6); color: #fff; border: none; width: 26px; height: 26px; border-radius: 50%; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; }
+
+        .bottom-nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; height: 55px; background: #000; border-top: 1px solid #222; display: flex; justify-content: space-around; align-items: center; z-index: 250; }
+        .nav-icon { font-size: 24px; cursor: pointer; color: #777; }
+        .nav-icon.active { color: #fff; }
+
+        .bottom-add-reel-btn { background: #0095f6; border: none; color: white; width: 36px; height: 36px; border-radius: 6px; font-size: 20px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+        .public-feed-modal, .search-page-modal, .dm-inbox-modal, .dashboard-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 300; flex-direction: column; overflow-y: scroll; scroll-snap-type: y mandatory; -webkit-overflow-scrolling: touch; }
+        .search-page-modal, .dm-inbox-modal, .dashboard-modal { background: #000; z-index: 320; padding-bottom: 70px; overflow-y: auto; scroll-snap-type: none; }
+        
+        .feed-reel-card { width: 100%; height: 100vh; scroll-snap-align: start; position: relative; display: flex; justify-content: center; align-items: center; background: #000; flex-shrink: 0; }
+        .feed-reel-card video { width: 100%; height: 100%; object-fit: contain; }
+
+        .reel-overlay-info { position: absolute; bottom: 85px; left: 15px; right: 75px; z-index: 310; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+        .reel-actions-right { position: absolute; bottom: 85px; right: 12px; display: flex; flex-direction: column; gap: 14px; align-items: center; z-index: 310; }
+        .reel-action-btn { background: rgba(0,0,0,0.5); border: none; color: white; width: 42px; height: 42px; border-radius: 50%; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+        .reel-action-count { font-size: 10px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.8); text-align: center; margin-top: 2px; font-weight: bold; }
+
+        .story-picker-screen, .settings-modal, .note-modal, .reel-upload-modal, .chat-drawer-modal, .reel-options-modal, .settings-menu-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 400; justify-content: center; align-items: center; }
+        .modal-box-content { background: #1a1a1a; width: 90%; max-width: 345px; max-height: 85vh; overflow-y: auto; padding: 18px; border-radius: 12px; border: 1px solid #333; }
+        .modal-box-content h3 { color: #0095f6; margin-top: 0; font-size: 16px; text-align: center; }
+
+        .input-box { width: 100%; padding: 10px; margin: 6px 0; background: #2c2c2e; border: none; color: white; border-radius: 6px; box-sizing: border-box; }
+        .btn { width: 100%; padding: 10px; background: #0095f6; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 6px; text-align: center; }
+
+        .viewer-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 200; flex-direction: column; justify-content: space-between; align-items: center; overflow: hidden; }
+        .viewer-media-container { width: 100%; height: 100%; position: absolute; top: 0; left: 0; display: flex; justify-content: center; align-items: center; z-index: 201; background: #000; }
+        .viewer-media-container img, .viewer-media-container video { width: 100%; height: 100%; object-fit: contain; }
+
+        .controls-overlay { position: absolute; bottom: 75px; left: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 220; box-sizing: border-box; padding: 0 10px; pointer-events: auto; }
+        .song-badge { background: rgba(0,0,0,0.85); padding: 4px 12px; border-radius: 20px; font-size: 11px; border: 1px solid #444; color: #ff9900; }
+        
+        .chat-row { display: flex; width: 100%; max-width: 420px; gap: 8px; align-items: center; justify-content: center; }
+        .chat-input { flex: 1; background: rgba(0,0,0,0.85); border: 1px solid rgba(255,255,255,0.5); padding: 4px 10px; border-radius: 16px; color: white; font-size: 12px; outline: none; height: 30px; box-sizing: border-box; }
+        .action-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .action-icon-btn { background: rgba(0,0,0,0.85); border: 1px solid rgba(255,255,255,0.5); color: white; width: 32px; height: 32px; border-radius: 50%; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .action-count { font-size: 10px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.8); text-align: center; }
+
+        .comments-drawer { background: #161616; width: 90%; max-width: 380px; height: 60vh; border-radius: 14px; border: 1px solid #444; display: flex; flex-direction: column; overflow: hidden; z-index: 450; }
+        .comments-drawer-header { padding: 12px; background: #222; font-weight: bold; font-size: 14px; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; }
+        .comments-list-box { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+        .comment-item { background: #262626; padding: 8px 12px; border-radius: 8px; font-size: 13px; color: #ff3040 !important; font-weight: bold; border-left: 3px solid #ff3040; word-break: break-all; }
+
+        .custom-popup { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); z-index: 500; justify-content: center; align-items: center; }
+        .popup-box { background: #262626; width: 80%; max-width: 280px; padding: 18px; border-radius: 12px; text-align: center; border: 1px solid #444; }
+
+        .settings-menu-content { background: linear-gradient(180deg, #1a1a1a 0%, #000 100%); width: 85%; max-width: 320px; padding: 22px; border-radius: 20px; border: 1px solid #333; color: white; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .settings-menu-content h2 { margin-top:0; margin-bottom: 15px; color: #0095f6; font-size: 18px; }
+        .menu-btn { display: block; width: 100%; padding: 12px; margin: 8px 0; background: #222; border: 1px solid #333; border-radius: 10px; color: white; text-decoration: none; font-weight: bold; font-size: 13px; cursor: pointer; box-sizing: border-box; text-align: center; }
+        .menu-btn:active { background: #0095f6; }
+
+        .full-camera-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: #000; z-index: 600; flex-direction: column; justify-content: space-between; align-items: center; padding: 8px 0; }
+        .side-filter-panel { position: absolute; top: 60px; right: 8px; width: 90px; max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; z-index: 610; background: rgba(0,0,0,0.3); padding: 4px; border-radius: 8px; backdrop-filter: blur(2px); }
+        .filter-chip { background: rgba(0,0,0,0.6); color: #ddd; border: 1px solid #444; padding: 4px 6px; border-radius: 6px; font-size: 9px; text-align: center; cursor: pointer; }
+        .filter-chip.active { background: #0095f6; color: #fff; border-color: #0095f6; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="header-title">
+        <span>Raju Instagram Pro</span>
+        <div onclick="openSettingsMenu()" style="display: flex; align-items: center; gap: 5px; cursor: pointer;" title="Settings">
+            <span style="font-size: 12px; color: #aaa; font-weight: bold;">Settings</span>
+            <span style="font-size: 18px;">⚙️</span>
+        </div>
+    </div>
+    
+    <div class="profile-section">
+        <div class="story-item" id="story-ring-parent">
+            <div class="story-container-wrapper">
+                <div class="profile-note-bubble" id="profile-note-bubble" onclick="openNoteModal()">Note...</div>
+                <div class="story-ring" id="main-ring" onclick="handleRingClick()">
+                    <div id="profile-ring-media" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center;">
+                        <img src="https://picsum.photos/100" style="width:100%; height:100%; border-radius:50%; object-fit:cover;" id="my-profile-pic" onclick="triggerDpUpload()">
+
+                    </div>
+                </div>
+                <button class="add-story-main-btn" onclick="openStoryPicker()" title="Add Story">+</button>
+                <span class="story-count-badge" id="story-count-badge">0</span>
+            </div>
+            <span style="margin-top: 2px;">Your Story</span>
+        </div>
+
+        <div class="profile-stats">
+            <div class="stat-box"><b id="posts-count-display">0</b>posts</div>
+            <div class="stat-box"><b id="followers-count">1,500,000</b>followers</div>
+            <div class="stat-box"><b>240</b>following</div>
+        </div>
+    </div>
+
+    <div class="bio-container">
+        <b id="profile-name-view" style="font-size: 15px;">Raju Rangdar Chauhan 🔵</b>
+        
+        <div class="bio-text" id="profile-display-area">
+            <span id="profile-bio-view">⚡ Plumber & Electrician <br>🚀 Building my own Instagram Pro App in Termux!</span>
+            <div class="bio-link-list" id="bio-link-container"></div>
+        </div>
+
+        <!-- 🔥 प्रोफेशनल डैशबोर्ड बैनर -->
+        <div class="professional-dashboard-box" onclick="openDashboardModal()">
+            <b style="font-size: 13px; color: #fff;">Professional dashboard</b>
+            <span style="font-size: 11px; color: #aaa;" id="dash-views-summary">0 views in the last 30 days.</span>
+        </div>
+
+        <div class="btn-group">
+            <button class="settings-btn" onclick="openSettings()">⚙️ Edit Profile</button>
+            <button id="top-follow-btn-element" class="top-follow-btn" onclick="toggleFollow()">Follow</button>
+        </div>
+    </div>
+
+    <div class="profile-tabs">
+        <div class="tab-item active" onclick="switchTab('grid')">🔲</div>
+        <div class="tab-item" onclick="switchTab('reels')">🎬</div>
+    </div>
+
+    <div class="reels-grid" id="reels-grid-container"></div>
+
+    <div class="bottom-nav-bar">
+        <div class="nav-icon active" onclick="openPublicFeed()" title="Home Feed">🏠</div>
+        <div class="nav-icon" onclick="openSearchPage()" title="Search">🔍</div>
+        <div class="nav-icon" onclick="openDmInbox()" title="Chats & Shared Reels">💬</div>
+        <button class="bottom-add-reel-btn" onclick="openReelUploadModal()" title="Upload Reel">+</button>
+        <div class="nav-icon" onclick="window.scrollTo({top:0, behavior:'smooth'})" title="Profile" style="width: 26px; height: 26px; border-radius: 50%; overflow: hidden; border: 1px solid #fff; display: flex; align-items: center; justify-content: center;"><img src="https://picsum.photos/100" style="width: 100%; height: 100%; object-fit: cover;"></div>
+
+    </div>
+
+    <!-- 🔥 प्रोफेशनल डैशबोर्ड इनसाइट्स पेज (Modal) - असली रील्स के कुल व्यूज से लिंक्ड -->
+    <div class="dashboard-modal" id="dashboard-modal">
+        <div style="padding: 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222; background: #000; position: sticky; top: 0; z-index: 10;">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <button onclick="closeDashboardModal()" style="background:none; border:none; color:white; font-size:20px; cursor:pointer;">←</button>
+                <span style="font-size: 16px; font-weight: bold; color: #fff;">Professional dashboard</span>
+            </div>
+            <span style="font-size: 18px; cursor:pointer;" onclick="showPopup('Settings', 'Dashboard settings are up to date!')">⚙️</span>
+        </div>
+        
+        <div style="padding: 15px;">
+            <div style="font-size: 14px; font-weight: bold; margin-bottom: 12px; color: #fff;">Insights</div>
+            
+            <div style="background: #1a1a1a; border: 1px solid #333; border-radius: 10px; padding: 12px; margin-bottom: 20px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; padding: 8px 0; border-bottom: 1px solid #262626;">
+                    <span style="font-size: 13px; color: #aaa;">Views</span>
+                    <span style="font-size: 14px; font-weight: bold; color: #fff;" id="dash-total-views">0</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; padding: 8px 0; border-bottom: 1px solid #262626;">
+                    <span style="font-size: 13px; color: #aaa;">New followers</span>
+                    <span style="font-size: 14px; font-weight: bold; color: #fff;">23</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; padding: 8px 0;">
+                    <span style="font-size: 13px; color: #aaa;">Content you shared</span>
+                    <span style="font-size: 14px; font-weight: bold; color: #fff;" id="dash-total-posts">0</span>
+                </div>
+            </div>
+
+            <div style="font-size: 14px; font-weight: bold; margin-bottom: 10px; color: #fff;">Your tools</div>
+            
+            <div style="display:flex; flex-direction:column; gap:4px;">
+                <div onclick="showPopup('Monthly recap', 'इस महीने आपकी रील्स पर लोगों ने बहुत प्यार बरसाया है!')" style="display:flex; align-items:center; justify-content:space-between; padding: 10px 0; border-bottom: 1px solid #222; font-size: 13px; cursor:pointer;">
+                    <span>🕒 Monthly recap</span>
+                    <span style="background: #0095f6; color: white; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: bold;">New</span>
+                </div>
+                <div onclick="showPopup('Best practices', 'सफल क्रिएटर बनने के लिए रोज एक नई रील जरूर अपलोड करें!')" style="display:flex; align-items:center; justify-content:space-between; padding: 10px 0; border-bottom: 1px solid #222; font-size: 13px; cursor:pointer;">
+                    <span>🎓 Best practices</span>
+                </div>
+                <div onclick="showPopup('Inspiration', 'ट्रेंडिंग ऑडियो और गानों का इस्तेमाल करके अपनी रील्स को वायरल करें!')" style="display:flex; align-items:center; justify-content:space-between; padding: 10px 0; border-bottom: 1px solid #222; font-size: 13px; cursor:pointer;">
+                    <span>💡 Inspiration</span>
+                </div>
+                <div onclick="showPopup('Branded content', 'अपने ब्रांड्स और स्पॉन्सरशिप पार्टनरशिप यहाँ मैनेज करें।')" style="display:flex; align-items:center; justify-content:space-between; padding: 10px 0; border-bottom: 1px solid #222; font-size: 13px; cursor:pointer;">
+                    <span>🤝 Branded content</span>
+                </div>
+                <div onclick="showPopup('Affiliate Programs', 'अपने एफिलिएट लिंक्स से कमाई शुरू करें!')" style="display:flex; align-items:center; justify-content:space-between; padding: 10px 0; border-bottom: 1px solid #222; font-size: 13px; cursor:pointer;">
+                    <span>🎁 Affiliate Programmes</span>
+                    <span style="background: #0095f6; color: white; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: bold;">New</span>
+                </div>
+                <div onclick="showPopup('Partnership ads', 'पार्टनरशिप विज्ञापनों से अपनी रील्स को प्रमोट करें।')" style="display:flex; align-items:center; justify-content:space-between; padding: 10px 0; border-bottom: 1px solid #222; font-size: 13px; cursor:pointer;">
+                    <span>📢 Partnership ads</span>
+                </div>
+                <div onclick="showPopup('Saved replies', 'चैट और कमेंट्स के लिए अपने शॉर्टकट जवाब यहाँ सेट करें।')" style="display:flex; align-items:center; justify-content:space-between; padding: 10px 0; font-size: 13px; cursor:pointer;">
+                    <span>💬 Saved replies</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DM / चैट इनबॉक्स पेज -->
+    <div class="dm-inbox-modal" id="dm-inbox-modal">
+        <div style="padding: 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222;">
+            <span style="font-size: 18px; font-weight: bold; color: #0095f6;">💬 Direct Messages (Chats)</span>
+            <button onclick="closeDmInbox()" style="background:none; border:none; color:white; font-size:20px; cursor:pointer;">✕</button>
+        </div>
+        <div style="padding: 15px;">
+            <input type="text" class="input-box" placeholder="Search or ask Meta AI..." style="margin-bottom:15px;">
+            <div style="font-size:12px; color:#aaa; margin-bottom:10px;">Messages / Sent Reels</div>
+            
+            <div style="display:flex; align-items:center; justify-content:space-between; background:#1a1a1a; padding:10px; border-radius:10px; border:1px solid #333; margin-bottom:8px; cursor:pointer;" onclick="openChatWindow('Rahul Kumar')">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <img src="https://picsum.photos/101" style="width:45px; height:45px; border-radius:50%; object-fit:cover; border:2px solid #ff3040;">
+                    <div>
+                        <b style="font-size:13px;">Rahul Kumar</b>
+                        <p style="font-size:11px; color:#aaa; margin:0;">Sent a reel • 2h ago</p>
+                    </div>
+                </div>
+                <span style="color:#0095f6; font-size:12px; font-weight:bold;">Chat</span>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; background:#1a1a1a; padding:10px; border-radius:10px; border:1px solid #333; margin-bottom:8px; cursor:pointer;" onclick="openChatWindow('Akash Chauhan')">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <img src="https://picsum.photos/102" style="width:45px; height:45px; border-radius:50%; object-fit:cover; border:2px solid #0095f6;">
+                    <div>
+                        <b style="font-size:13px;">Akash Chauhan</b>
+                        <p style="font-size:11px; color:#aaa; margin:0;">Active 30m ago</p>
+                    </div>
+                </div>
+                <span style="color:#0095f6; font-size:12px; font-weight:bold;">Chat</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- चैट विंडो मोडल -->
+    <div class="settings-modal" id="chat-window-modal" onclick="closeChatWindowModal()">
+        <div class="modal-box-content" style="max-height:80vh; display:flex; flex-direction:column;" onclick="event.stopPropagation()">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #333; padding-bottom:8px; margin-bottom:8px;">
+                <b id="chat-user-title" style="color:#0095f6;">Chat</b>
+                <div style="display:flex; gap:14px; align-items:center;">
+                    <span onclick="startAudioCall()" style="cursor:pointer; font-size:18px;" title="Audio Call">📞</span>
+                    <span onclick="startVideoCall()" style="cursor:pointer; font-size:18px;" title="Video Call">📹</span>
+                    <button onclick="closeChatWindowModal()" style="background:none; border:none; color:white; font-size:16px; cursor:pointer;">✕</button>
+                </div>
+            </div>
+            <div style="flex:1; min-height:150px; max-height:200px; overflow-y:auto; background:#111; padding:8px; border-radius:6px; font-size:12px; color:#ccc; margin-bottom:8px;" id="chat-messages-box">
+                <div><b>Rahul:</b> भाई रील बहुत मस्त है! 🔥</div>
+                <div style="margin-top:5px;"><b>You:</b> शुक्रिया भाई! ⚡</div>
+            </div>
+            <div style="display:flex; gap:5px;">
+                <input type="text" id="chat-msg-input" class="input-box" placeholder="Message..." style="margin:0;">
+                <button class="btn" style="width:70px; margin:0; padding:6px;" onclick="sendChatMessage()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- कॉलिंग स्क्रीन मोडल -->
+    <div class="settings-modal" id="call-screen-modal" style="background:#111;">
+        <div class="modal-box-content" style="text-align:center;">
+            <h2 id="call-status-text" style="color:#fff; margin-bottom:10px;">Connecting...</h2>
+            <p id="call-target-user" style="color:#aaa; font-size:14px; margin-bottom:20px;"></p>
+            <div id="call-video-container" style="width:100%; height:250px; background:#000; border-radius:12px; overflow:hidden; display:none; margin-bottom:15px; position:relative;">
+                <video id="call-webcam-view" autoplay playsinline style="width:100%; height:100%; object-fit:cover;"></video>
+            </div>
+            <button class="btn" style="background:#ff3040;" onclick="endActiveCall()">End Call ❌</button>
+        </div>
+    </div>
+
+    <!-- 🎥 फुल-डिस्प्ले लाइव कैमरा -->
+    <div class="full-camera-screen" id="full-camera-screen">
+        <div style="width:100%; display:flex; justify-content:space-between; padding:0 15px; align-items:center; z-index:610;">
+            <button onclick="closeFullCamera()" style="background:rgba(0,0,0,0.6); border:none; color:white; font-size:18px; width:34px; height:34px; border-radius:50%; cursor:pointer;">✕</button>
+            <button onclick="switchCameraFacing()" style="background:rgba(0,0,0,0.6); border:none; color:white; font-size:14px; padding:6px 14px; border-radius:20px; cursor:pointer;">🔄 Flip Cam</button>
+        </div>
+        
+        <div class="side-filter-panel">
+            <div class="filter-chip active" onclick="applyFilter('none', this)">Normal</div>
+            <div class="filter-chip" onclick="applyFilter('brightness(1.4) contrast(1.2)', this)">✨ Glow</div>
+            <div class="filter-chip" onclick="applyFilter('grayscale(100%)', this)">⬛ B & W</div>
+            <div class="filter-chip" onclick="applyFilter('sepia(100%)', this)">📸 Vintage</div>
+            <div class="filter-chip" onclick="applyFilter('hue-rotate(90deg)', this)">🟢 Neon</div>
+            <div class="filter-chip" onclick="applyFilter('hue-rotate(180deg)', this)">🔵 Cyber</div>
+            <div class="filter-chip" onclick="applyFilter('invert(100%)', this)">🩻 X-Ray</div>
+            <div class="filter-chip" onclick="applyFilter('blur(1px) contrast(1.5)', this)">😍 Dream</div>
+            <div class="filter-chip" onclick="applyFilter('saturate(300%)', this)">🔥 Punch</div>
+            <div class="filter-chip" onclick="applyFilter('contrast(200%)', this)">⚡ Contrast</div>
+        </div>
+
+        <video id="full-cam-video" autoplay playsinline muted style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; z-index:601; background:#000;"></video>
+
+        <div style="width:100%; display:flex; flex-direction:column; align-items:center; gap:8px; z-index:610; margin-bottom:15px;">
+            <div id="cam-selected-song-badge" style="background:rgba(0,0,0,0.7); padding:5px 12px; border-radius:20px; font-size:11px; color:#ff9900; border:1px solid #444;" onclick="openCameraMusicSelector()">🎵 Default Original Audio (Click to change)</div>
+            
+            <div style="display:flex; gap:15px; align-items:center; width:100%; justify-content:around; padding:0 20px; box-sizing:border-box;">
+                <button onclick="openCameraMusicSelector()" style="background:#262626; color:white; border:1px solid #555; padding:8px 12px; border-radius:8px; font-size:11px; cursor:pointer;">🎵 Music</button>
+                <button onclick="capturePhotoSnap()" style="background:#0095f6; color:white; border:none; width:45px; height:45px; border-radius:50%; font-size:18px; cursor:pointer; font-weight:bold;" title="Take Photo">📸</button>
+                <button onclick="toggleRecordLiveReel()" id="cam-record-btn" style="width:65px; height:65px; border-radius:50%; background:#ff3040; border:4px solid #fff; cursor:pointer; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:11px; color:white; box-shadow:0 4px 10px rgba(0,0,0,0.8);"></button>
+                <button onclick="finishLiveReelRecording()" style="background:#25D366; color:white; border:none; padding:8px 12px; border-radius:8px; font-size:11px; font-weight:bold; cursor:pointer;">✅ Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- कैमरा गाना चयन -->
+    <div class="settings-modal" id="cam-music-modal">
+        <div class="modal-box-content">
+            <h3>🎵 Choose Music for Reel</h3>
+            <div style="display:flex; gap:5px; margin-bottom:8px;">
+                <input type="text" id="cam-song-search-input" class="input-box" value="Bhojpuri" style="margin:0;">
+                <button class="btn" style="width:75px; margin:0; padding:6px;" onclick="searchCamMusic()">Search</button>
+            </div>
+            <div id="cam-song-results-box" style="max-height:150px; overflow-y:auto; border:1px solid #333; padding:5px; border-radius:6px; font-size:12px; margin-bottom:10px;"></div>
+            <button class="btn" style="background:#444;" onclick="document.getElementById('cam-music-modal').style.display='none'">Close</button>
+        </div>
+    </div>
+
+    <!-- सर्च पेज -->
+    <div class="search-page-modal" id="search-page-modal">
+        <div style="padding: 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222;">
+            <span style="font-size: 18px; font-weight: bold; color: #0095f6;">🔍 Explore & Search</span>
+            <button onclick="closeSearchPage()" style="background:none; border:none; color:white; font-size:20px; cursor:pointer;">✕</button>
+        </div>
+        <div style="padding: 15px;">
+            <input type="text" id="search-user-input" class="input-box" placeholder="Search user..." oninput="handleUserSearch(this)">
+            <div id="search-results-box" style="margin-top: 10px;"></div>
+        </div>
+        <div style="padding: 0 15px 10px 15px; font-size: 14px; font-weight: bold; color: #ff9900;">🔥 Trending Reels</div>
+        <div class="reels-grid" id="search-trending-grid" style="padding: 0 15px;"></div>
+    </div>
+
+    <!-- सेटिंग्स मेनू -->
+    <div class="settings-menu-modal" id="settings-menu-modal" onclick="closeSettingsMenu()">
+        <div class="settings-menu-content" onclick="event.stopPropagation()">
+            <h2>⚙️ Settings</h2>
+            <button class="menu-btn" onclick="openPasswordModal()">🔑 Change Password</button>
+            <button class="menu-btn" onclick="openVerificationModal()">✅ Account Verification</button>
+            <button class="menu-btn" onclick="openBlockedUsersModal()">🚫 Blocked Users</button>
+            <button class="menu-btn" onclick="openPrivacyModal()">🔒 Privacy & Security</button>
+            <button class="menu-btn" style="color: #ff3040;" onclick="openLogoutModal()">🚪 Log Out</button>
+            <button class="btn" style="background:#444; margin-top:8px;" onclick="closeSettingsMenu()">Close</button>
+        </div>
+    </div>
+
+    <!-- 1. पासवर्ड चेंज मोडल -->
+    <div class="settings-modal" id="password-modal" onclick="closeAllModals()">
+        <div class="modal-box-content" onclick="event.stopPropagation()">
+            <h3>🔑 Change Password</h3>
+            <label style="font-size:11px; color:#aaa;">पुराना पासवर्ड:</label>
+            <input type="password" id="old-pass-input" class="input-box" placeholder="Enter old password">
+            <label style="font-size:11px; color:#aaa; margin-top:6px; display:block;">नया पासवर्ड:</label>
+            <input type="password" id="new-pass-input" class="input-box" placeholder="Enter new password">
+            <button class="btn" style="background:#25D366; margin-top:10px;" onclick="savePasswordAction()">Update Password</button>
+            <button class="btn" style="background:#444; margin-top:6px;" onclick="closeAllModals()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- 2. अकाउंट वेरिफिकेशन मोडल -->
+    <div class="settings-modal" id="verification-modal" onclick="closeAllModals()">
+        <div class="modal-box-content" onclick="event.stopPropagation()">
+            <h3>✅ Account Verification</h3>
+            <input type="text" id="ver-input" class="input-box" placeholder="Mobile / Email">
+            <button class="btn" style="background:#0095f6; margin-top:10px;" onclick="saveVerificationAction()">Verify Now</button>
+            <button class="btn" style="background:#444; margin-top:6px;" onclick="closeAllModals()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- 3. ब्लॉक किए गए यूजर -->
+    <div class="settings-modal" id="blocked-modal" onclick="closeAllModals()">
+        <div class="modal-box-content" onclick="event.stopPropagation()">
+            <h3>🚫 Blocked Users</h3>
+            <div id="blocked-users-list" style="min-height:80px; max-height:150px; overflow-y:auto; background:#111; padding:8px; border-radius:6px; font-size:12px; color:#aaa; text-align:center; margin-bottom:10px;">कोई यूजर ब्लॉक नहीं है।</div>
+            <button class="btn" style="background:#444;" onclick="closeAllModals()">Close</button>
+        </div>
+    </div>
+
+    <!-- 4. प्राइवेसी मोडल -->
+    <div class="settings-modal" id="privacy-modal" onclick="closeAllModals()">
+        <div class="modal-box-content" onclick="event.stopPropagation()">
+            <h3>🔒 Privacy & Security</h3>
+            <div style="display:flex; justify-content:space-between; align-items:center; background:#222; padding:10px; border-radius:6px; font-size:12px; margin-bottom:8px;">
+                <span>Private Account</span>
+                <input type="checkbox" id="private-acc-toggle" style="width:18px; height:18px; accent-color:#0095f6;">
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; background:#222; padding:10px; border-radius:6px; font-size:12px; margin-bottom:10px;">
+                <span>Hide Activity Status</span>
+                <input type="checkbox" id="hide-status-toggle" style="width:18px; height:18px; accent-color:#0095f6;">
+            </div>
+            <button class="btn" style="background:#25D366;" onclick="savePrivacyAction()">Save Settings</button>
+            <button class="btn" style="background:#444; margin-top:6px;" onclick="closeAllModals()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- फीड मोडल -->
+    <div class="public-feed-modal" id="public-feed-modal">
+        <div id="public-feed-scroll-box" style="width:100%; height:100%; overflow-y:scroll; scroll-snap-type:y mandatory; scroll-behavior:smooth;"></div>
+        <button onclick="closePublicFeed()" style="position:fixed; top:15px; right:15px; background:rgba(0,0,0,0.6); border:none; color:white; font-size:18px; width:32px; height:32px; border-radius:50%; cursor:pointer; z-index:350;">✕</button>
+        <audio id="reel-audio-player" loop style="display:none;"></audio>
+    </div>
+
+    <!-- रील अपलोड मोडल -->
+    <div class="reel-upload-modal" id="reel-upload-modal">
+        <div class="modal-box-content">
+            <h3>🎬 Upload New Reel</h3>
+            <button class="btn" style="background:#ff3040; margin-bottom:10px;" onclick="openFullCamera()">🔴 Open Live Camera (Full Screen)</button>
+            <label style="font-size:11px; color:#aaa;">या वीडियो फाइल चुनें:</label>
+            <input type="file" id="reel-file-input" accept="video/*" class="input-box">
+            <label style="font-size:11px; color:#aaa;">कैप्शन:</label>
+            <input type="text" id="reel-caption-input" class="input-box" placeholder="Write a caption...">
+            <label style="font-size:11px; color:#ff9900; font-weight:bold; margin-top:6px; display:block;">🎵 गाना खोजें:</label>
+            <div style="display:flex; gap:5px;">
+                <input type="text" id="reel-song-query" class="input-box" value="Bhojpuri" style="margin:0;">
+                <button class="btn" style="width: 75px; padding:6px; margin:0;" onclick="searchReelMusic()">Search</button>
+            </div>
+            <div id="reel-song-results" style="max-height:95px; overflow-y:auto; margin-top:6px; border:1px solid #333; padding:4px; border-radius:6px; font-size:11px; text-align:left;"></div>
+            <p id="reel-selected-song" style="color:#00ff88; font-size:11px; margin:6px 0;">🎵 Default Original Audio</p>
+            <button class="btn" style="background:#25D366; margin-top:10px;" onclick="uploadReelAction()">🚀 Post Reel</button>
+            <button class="btn" style="background:#444; margin-top:6px;" onclick="closeReelUploadModal()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- कॉमेंट्स ड्रावर -->
+    <div class="chat-drawer-modal" id="reel-comments-drawer-modal" onclick="closeReelCommentsDrawer()">
+        <div class="comments-drawer" onclick="event.stopPropagation()">
+            <div class="comments-drawer-header">
+                <span>💬 Reel Comments & Messages</span>
+                <button onclick="closeReelCommentsDrawer()" style="background:none; border:none; color:white; font-size:18px; cursor:pointer;">✕</button>
+            </div>
+            <div class="comments-list-box" id="reel-comments-list-box"></div>
+            <div style="padding:10px; background:#222; display:flex; gap:8px;">
+                <input type="text" id="reel-comment-input" class="chat-input" placeholder="Add a comment..." style="height:32px;" onkeypress="handleReelCommentEnter(event)">
+                <button class="btn" style="width:70px; margin:0; padding:6px;" onclick="postReelComment()">Post</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- रील ऑप्शन -->
+    <div class="reel-options-modal" id="reel-options-modal" onclick="closeReelOptionsModal()">
+        <div class="modal-box-content" style="max-width:260px; text-align:center;" onclick="event.stopPropagation()">
+            <h3>Reel Options</h3>
+            <button class="btn" style="background:#ff3040; margin-top:10px;" onclick="deleteSelectedReel()">🗑️ Delete Reel</button>
+            <button class="btn" style="background:#444; margin-top:6px;" onclick="closeReelOptionsModal()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- सेटिंग्स मोडल -->
+    <div class="settings-modal" id="settings-modal">
+        <div class="modal-box-content">
+            <h3>Edit Profile</h3>
+            <label style="font-size:11px; color:#aaa;">नाम:</label>
+            <input type="text" id="edit-name" class="input-box">
+            <label style="font-size:11px; color:#aaa;">बायो:</label>
+            <textarea id="edit-bio" class="input-box" style="height:55px; resize:none;"></textarea>
+            <label style="font-size:11px; color:#ff9900; font-weight:bold; margin-top:6px; display:block;">📺 YouTube लिंक:</label>
+            <input type="text" id="edit-yt" class="input-box" placeholder="https://youtube.com/@...">
+            <label style="font-size:11px; color:#0095f6; font-weight:bold;">📘 Facebook लिंक:</label>
+            <input type="text" id="edit-fb" class="input-box" placeholder="https://facebook.com/...">
+            <label style="font-size:11px; color:#00ff88; font-weight:bold;">🌐 अन्य लिंक:</label>
+            <input type="text" id="edit-other" class="input-box" placeholder="https://...">
+            <button class="btn" style="background:#25D366; margin-top:10px;" onclick="saveProfile()">💾 Save Changes</button>
+            <button class="btn" style="background:#444; margin-top:6px;" onclick="closeSettings()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- नोट मोडल -->
+    <div class="note-modal" id="note-modal" onclick="closeNoteModal()">
+        <div class="modal-box-content" onclick="event.stopPropagation()">
+            <h3 id="note-modal-title">💬 Instagram Note & Song</h3>
+            <label style="font-size:11px; color:#aaa;">कुछ लिखें (Note):</label>
+            <input type="text" id="modal-note-input" class="input-box" placeholder="Type a note...">
+            <label style="font-size:11px; color:#ff9900; font-weight:bold; margin-top:6px; display:block;">🎵 गाना जोड़ें:</label>
+            <div style="display:flex; gap:5px;">
+                <input type="text" id="note-song-query" class="input-box" value="Bhojpuri" style="margin:0;">
+                <button class="btn" style="width: 75px; padding:6px; margin:0;" onclick="searchNoteMusic()">Search</button>
+            </div>
+            <div id="note-song-results" style="max-height:80px; overflow-y:auto; margin-top:6px; border:1px solid #333; padding:4px; border-radius:6px; font-size:11px; text-align:left;"></div>
+            <p id="note-selected-song" style="color:#00ff88; font-size:11px; margin:4px 0;">🎵 No song selected</p>
+            <button class="btn" style="background:#25D366; margin-top:10px;" onclick="saveNoteAction()">💾 Save Note & Song</button>
+            <button class="btn" style="background:#444; margin-top:6px;" onclick="closeNoteModal()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- स्टोरी पिकर -->
+    <div class="story-picker-screen" id="story-picker-screen" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#121212; z-index:300; flex-direction:column;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:15px; border-bottom:1px solid #222;">
+            <span style="font-size: 18px; font-weight: bold;">Add to story</span>
+            <button onclick="closeAllModals()" style="background:none; border:none; color:white; font-size:22px;">✕</button>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; padding:15px;">
+            <label style="background:#222; aspect-ratio:1; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:8px; cursor:pointer; border:1px dashed #555;">
+                <span style="font-size:30px;">📷</span><span style="font-size:12px; margin-top:5px;">Camera</span>
+                <input type="file" accept="image/*,video/*" capture="environment" style="display:none;" onchange="handleFileSelected(this)">
+            </label>
+            <label style="background:#1a1a2e; border-color:#0095f6; aspect-ratio:1; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:8px; cursor:pointer; border:1px dashed #555;">
+                <span style="font-size:30px;">🖼️</span><span style="font-size:12px; margin-top:5px;">Gallery</span>
+                <input type="file" accept="image/*,video/*" style="display:none;" onchange="handleFileSelected(this)">
+            </label>
+        </div>
+        <div id="upload-controls" style="padding: 15px; display:none; border-top: 1px solid #222; margin-top: auto; max-height:50vh; overflow-y:auto;">
+            <p id="file-status" style="color:#00ff88; font-size:12px; margin: 0 0 8px 0;">✅ File Ready</p>
+            <label style="font-size:12px; color:#aaa;">🎵 गाना खोजें:</label>
+            <div style="display:flex; gap:5px; margin-top:4px;">
+                <input type="text" id="song-query" class="input-box" value="Bhojpuri" style="margin:0;">
+                <button class="btn" style="width: 90px; padding:6px; margin:0;" onclick="searchStoryMusic()">Search</button>
+            </div>
+            <div id="story-song-results" style="max-height:95px; overflow-y:auto; margin-top:8px; border:1px solid #333; padding:5px; border-radius:6px;"></div>
+            <p id="selected-song" style="color:#ff9900; font-size:12px; margin:5px 0; font-weight:bold;">🎵 Selected: Bhojpuri Superhit Beat</p>
+            <button class="btn" style="background:#25D366; margin-top:10px;" onclick="uploadStory()">🚀 Share to Story</button>
+        </div>
+    </div>
+
+    <!-- स्टोरी व्यूअर -->
+    <div class="viewer-modal" id="viewer-modal">
+        <div class="viewer-media-container" id="media-container" onclick="nextStory()"></div>
+        <div style="position:absolute; top:15px; width:100%; padding:0 15px; display:flex; justify-content:space-between; align-items:center; z-index:220; box-sizing:border-box; pointer-events:auto;">
+            <div style="font-weight:bold; font-size:14px; text-shadow:0 2px 4px rgba(0,0,0,0.8);" id="viewer-username">Raju Rangdar Chauhan 🔵</div>
+            <div style="display:flex; gap:8px;">
+                <button onclick="deleteActiveStory()" style="background:#ff3040; border:none; color:white; padding:5px 10px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:11px; box-shadow: 0 2px 5px rgba(0,0,0,0.5);">🗑️ Delete</button>
+                <button onclick="closeAllModals()" style="background:rgba(0,0,0,0.6); border:none; color:white; font-size:16px; cursor:pointer; width:26px; height:26px; border-radius:50%;">✕</button>
+            </div>
+        </div>
+        <div class="controls-overlay">
+            <div class="song-badge">🎵 <span id="viewer-song-title">Song</span></div>
+            <div class="chat-row" onclick="event.stopPropagation()">
+                <input type="text" id="comment-input" class="chat-input" placeholder="Send message..." onkeypress="handleStoryComment(event)">
+                <div class="action-item">
+                    <button class="action-icon-btn" onclick="likeStory()">❤️</button>
+                    <span class="action-count" id="like-count-display">0</span>
+                </div>
+                <div class="action-item">
+                    <button class="action-icon-btn" onclick="openChatDrawer()" title="View Messages">💬</button>
+                </div>
+            </div>
+            <audio id="story-audio" autoplay onended="nextStory()"></audio>
+        </div>
+    </div>
+
+    <!-- चैटिंग ड्रावर -->
+    <div class="chat-drawer-modal" id="chat-drawer-modal" onclick="closeChatDrawer()">
+        <div class="comments-drawer" onclick="event.stopPropagation()">
+            <div class="comments-drawer-header">
+                <span>💬 Sent Messages & Comments</span>
+                <button onclick="closeChatDrawer()" style="background:none; border:none; color:white; font-size:18px; cursor:pointer;">✕</button>
+            </div>
+            <div class="comments-list-box" id="comments-list-box"></div>
+        </div>
+    </div>
+
+    <div class="custom-popup" id="custom-popup">
+        <div class="popup-box">
+            <h3 id="popup-title">Notice</h3>
+            <p id="popup-message">Text...</p>
+            <button class="btn" onclick="closePopup()">OK</button>
+        </div>
+    </div>
+
+    <audio id="preview-audio-player" style="display:none;"></audio>
+    <audio id="cam-bg-audio" loop style="display:none;"></audio>
+
+    <script>
+        const socket = io();
+        let chosenSong = { name: 'Bhojpuri Superhit Beat', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' };
+        let reelChosenSong = { name: 'Original Audio', url: '' };
+        let noteChosenSong = { name: '', url: '' };
+        let selectedFile = null;
+        let allStories = [];
+        let allReels = [];
+        let currentIndex = 0;
+        let isFollowing = false;
+        let baseFollowers = 1500000;
+        let currentProfile = { name: "Raju Rangdar Chauhan 🔵", bio: "", ytLink: "", fbLink: "", otherLink: "" };
+        let currentNote = { text: "Note...", songName: "", songUrl: "" };
+
+        function showPopup(title, msg) {
+            document.getElementById('popup-title').innerText = title;
+            document.getElementById('popup-message').innerText = msg;
+            document.getElementById('custom-popup').style.display = 'flex';
+        }
+        function closePopup() { document.getElementById('custom-popup').style.display = 'none'; }
+
+        function openDashboardModal() { document.getElementById('dashboard-modal').style.display = 'flex'; }
+        function closeDashboardModal() { document.getElementById('dashboard-modal').style.display = 'none'; }
+
+        function openDmInbox() { document.getElementById('dm-inbox-modal').style.display = 'flex'; }
+        function closeDmInbox() { document.getElementById('dm-inbox-modal').style.display = 'none'; }
+        function openChatWindow(username) {
+            document.getElementById('chat-user-title').innerText = "Chat with " + username;
+            document.getElementById('chat-window-modal').style.display = 'flex';
+        }
+        function closeChatWindowModal() { document.getElementById('chat-window-modal').style.display = 'none'; }
+        function sendChatMessage() {
+            const input = document.getElementById('chat-msg-input');
+            const msg = input.value.trim();
+            if(msg) {
+                const box = document.getElementById('chat-messages-box');
+                box.innerHTML += `<div style="margin-top:5px;"><b>You:</b> ${msg}</div>`;
+                input.value = "";
+                box.scrollTop = box.scrollHeight;
+            }
+        }
+
+        let activeCallStream = null;
+        function startAudioCall() {
+            document.getElementById('call-target-user').innerText = document.getElementById('chat-user-title').innerText;
+            document.getElementById('call-status-text').innerText = "🔊 Audio Call Connected...";
+            document.getElementById('call-video-container').style.display = 'none';
+            document.getElementById('call-screen-modal').style.display = 'flex';
+        }
+
+        async function startVideoCall() {
+            document.getElementById('call-target-user').innerText = document.getElementById('chat-user-title').innerText;
+            document.getElementById('call-status-text').innerText = "📹 Video Call Connected...";
+            const videoContainer = document.getElementById('call-video-container');
+            const videoView = document.getElementById('call-webcam-view');
+            videoContainer.style.display = 'block';
+            document.getElementById('call-screen-modal').style.display = 'flex';
+            try {
+                activeCallStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                videoView.srcObject = activeCallStream;
+            } catch(e) {
+                alert("Camera access denied!");
+            }
+        }
+
+        function endActiveCall() {
+            if(activeCallStream) {
+                activeCallStream.getTracks().forEach(track => track.stop());
+                activeCallStream = null;
+            }
+            document.getElementById('call-screen-modal').style.display = 'none';
+            const videoView = document.getElementById('call-webcam-view');
+            videoView.srcObject = null;
+        }
+
+        let fullCamStream = null;
+        let currentFacingMode = 'user';
+        let fullMediaRecorder = null;
+        let fullRecordedChunks = [];
+        let isRecordingActive = false;
+
+        async function openFullCamera() {
+            closeReelUploadModal();
+            document.getElementById('full-camera-screen').style.display = 'flex';
+            await startFullCameraStream(currentFacingMode);
+        }
+
+        async function startFullCameraStream(facing) {
+            const vid = document.getElementById('full-cam-video');
+            if(fullCamStream) {
+                fullCamStream.getTracks().forEach(t => t.stop());
+            }
+            try {
+                fullCamStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: facing },
+                    audio: true
+                });
+                vid.srcObject = fullCamStream;
+            } catch(e) {
+                alert("Camera permission denied!");
+            }
+        }
+
+        function switchCameraFacing() {
+            currentFacingMode = (currentFacingMode === 'user') ? 'environment' : 'user';
+            startFullCameraStream(currentFacingMode);
+        }
+
+        function closeFullCamera() {
+            if(fullCamStream) {
+                fullCamStream.getTracks().forEach(t => t.stop());
+                fullCamStream = null;
+            }
+            stopCamAudio();
+            document.getElementById('full-camera-screen').style.display = 'none';
+            openReelUploadModal();
+        }
+
+        function applyFilter(filterStyle, element) {
+            const vid = document.getElementById('full-cam-video');
+            vid.style.filter = filterStyle;
+            document.querySelectorAll('.filter-chip').forEach(chip => chip.classList.remove('active'));
+            element.classList.add('active');
+        }
+
+        function capturePhotoSnap() {
+            const vid = document.getElementById('full-cam-video');
+            const canvas = document.createElement('canvas');
+            canvas.width = vid.videoWidth || 720;
+            canvas.height = vid.videoHeight || 1280;
+            const ctx = canvas.getContext('2d');
+            ctx.filter = vid.style.filter || 'none';
+            ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+            
+            canvas.toBlob((blob) => {
+                selectedFile = new File([blob], "snap-photo.jpg", { type: 'image/jpeg' });
+                closeFullCamera();
+                document.getElementById('file-status').innerText = "✅ Captured Photo Ready!";
+                showPopup("Photo Captured", "📸 फोटो खींच ली गई है! अब 'Post Reel' दबाकर शेयर करें।");
+            }, 'image/jpeg');
+        }
+
+        function openCameraMusicSelector() { document.getElementById('cam-music-modal').style.display = 'flex'; }
+
+        async function searchCamMusic() {
+            const q = document.getElementById('cam-song-search-input').value || 'Bhojpuri';
+            const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=4`);
+            const data = await res.json();
+            let html = '';
+            (data.results || []).forEach(s => {
+                if(s.previewUrl) {
+                    let safeName = s.trackName.replace(/'/g, "");
+                    html += `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; background:#222; padding:6px; border-radius:4px;">
+                        <span>🎵 ${safeName}</span>
+                        <div style="display:flex; gap:4px;">
+                            <button onclick="playSongPreview('${s.previewUrl}')" style="background:#ff9900; color:#fff; border:none; padding:3px 6px; border-radius:3px; cursor:pointer; font-size:10px;">▶️ सुनें</button>
+                            <button onclick="selectCamMusic(\`${safeName}\`, \`${s.previewUrl}\`)" style="background:#0095f6; color:#fff; border:none; padding:3px 6px; border-radius:3px; cursor:pointer; font-size:10px;">Select</button>
+                        </div>
+                    </div>`;
+                }
+            });
+            document.getElementById('cam-song-results-box').innerHTML = html || 'कोई गाना नहीं मिला';
+        }
+
+        function selectCamMusic(name, url) {
+            stopPreviewAudio();
+            reelChosenSong = { name: name, url: url };
+            document.getElementById('cam-selected-song-badge').innerText = "🎵 " + name;
+            document.getElementById('reel-selected-song').innerText = "🎵 " + name;
+            const bgAudio = document.getElementById('cam-bg-audio');
+            bgAudio.src = url;
+            bgAudio.play().catch(e => {});
+            document.getElementById('cam-music-modal').style.display = 'none';
+            showPopup("Music Added", `🎵 "${name}" गाना जोड़ दिया गया है!`);
+        }
+
+        function stopCamAudio() {
+            const bgAudio = document.getElementById('cam-bg-audio');
+            bgAudio.pause();
+            bgAudio.currentTime = 0;
+        }
+
+        function toggleRecordLiveReel() {
+            const btn = document.getElementById('cam-record-btn');
+            if(!isRecordingActive) {
+                fullRecordedChunks = [];
+                try {
+                    fullMediaRecorder = new MediaRecorder(fullCamStream, { mimeType: 'video/webm' });
+                } catch(err) {
+                    fullMediaRecorder = new MediaRecorder(fullCamStream);
+                }
+                fullMediaRecorder.ondataavailable = (e) => { if(e.data.size > 0) fullRecordedChunks.push(e.data); };
+                fullMediaRecorder.onstop = () => {
+                    const blob = new Blob(fullRecordedChunks, { type: 'video/webm' });
+                    selectedFile = new File([blob], "live-reel.webm", { type: 'video/webm' });
+                    showPopup("Recorded", "🔴 रील रिकॉर्ड हो गई है! अब 'Done' बटन दबाएं।");
+                };
+                fullMediaRecorder.start();
+                isRecordingActive = true;
+                btn.style.background = "#fff";
+                btn.style.color = "#ff3040";
+                btn.innerText = "STOP";
+            } else {
+                if(fullMediaRecorder && fullMediaRecorder.state === 'recording') { fullMediaRecorder.stop(); }
+                isRecordingActive = false;
+                btn.style.background = "#ff3040";
+                btn.innerText = "";
+            }
+        }
+
+        function finishLiveReelRecording() {
+            if(isRecordingActive) {
+                if(fullMediaRecorder && fullMediaRecorder.state === 'recording') { fullMediaRecorder.stop(); }
+                isRecordingActive = false;
+            }
+            if(!selectedFile) { alert("Please record video or take photo first!"); return; }
+            closeFullCamera();
+            showPopup("Ready", "✅ मीडिया तैयार है! अब कैप्शन लिखकर पोस्ट करें।");
+        }
+
+        function openSearchPage() { document.getElementById('search-page-modal').style.display = 'flex'; renderTrendingReelsInSearch(); }
+        function closeSearchPage() { document.getElementById('search-page-modal').style.display = 'none'; }
+        
+        function handleUserSearch(input) {
+            const val = input.value.trim().toLowerCase();
+            const box = document.getElementById('search-results-box');
+            if(!val) { box.innerHTML = ""; return; }
+            if("raju rangdar chauhan".includes(val) || val.includes("raju")) {
+                box.innerHTML = `<div style="display:flex; align-items:center; justify-content:space-between; background:#1a1a1a; padding:10px; border-radius:8px; border:1px solid #333;"><div style="display:flex; align-items:center; gap:10px;"><img src="https://picsum.photos/100" style="width:40px; height:40px; border-radius:50%; object-fit:cover;"><div><b style="font-size:13px;">Raju Rangdar Chauhan 🔵</b><p style="font-size:11px; color:#aaa; margin:0;">@raju_rangdar</p></div></div><button class="btn" style="width:75px; padding:6px; margin:0; font-size:11px;" onclick="showPopup('Profile', 'यह आपकी अपनी मुख्य प्रोफाइल है!')">View</button></div>`;
+            } else {
+                box.innerHTML = `<div style="color:#777; font-size:12px; text-align:center; padding:10px;">कोई यूजर नहीं मिला</div>`;
+            }
+        }
+
+        function renderTrendingReelsInSearch() {
+            const grid = document.getElementById('search-trending-grid');
+            grid.innerHTML = "";
+            if(allReels.length === 0) { grid.innerHTML = `<div style="grid-column:span 3; color:#777; font-size:12px; text-align:center; padding:20px;">No Trending Reels</div>`; return; }
+            let sortedReels = [...allReels].sort((a, b) => (b.views || 0) - (a.views || 0));
+            sortedReels.forEach((reel) => {
+                let formattedViews = reel.views > 1000 ? (reel.views/1000).toFixed(1) + 'K' : (reel.views || 0);
+                let originalIdx = allReels.findIndex(r => r.id === reel.id);
+                grid.innerHTML += `<div class="reel-thumb-item" onclick="closeSearchPage(); openPublicFeedAt(${originalIdx})"><video src="${reel.videoUrl}" preload="metadata" muted playsinline></video><div class="reel-views-badge">▶ ${formattedViews}</div></div>`;
+            });
+        }
+
+        function openSettingsMenu() { document.getElementById('settings-menu-modal').style.display = 'flex'; }
+        function closeSettingsMenu() { document.getElementById('settings-menu-modal').style.display = 'none'; }
+        function openPasswordModal() { closeSettingsMenu(); document.getElementById('password-modal').style.display = 'flex'; }
+        
+        function savePasswordAction() {
+            const oldPass = document.getElementById('old-pass-input').value;
+            const newPass = document.getElementById('new-pass-input').value;
+            if(!oldPass || !newPass) { showPopup("Error", "कृपया पुराना और नया दोनों पासवर्ड भरें!"); return; }
+            localStorage.setItem('raju_pass', newPass);
+            showPopup("Success", "🔑 नया पासवर्ड सफलतापूर्वक सेव कर लिया गया है!");
+            document.getElementById('old-pass-input').value = ""; document.getElementById('new-pass-input').value = "";
+            closeAllModals();
+        }
+
+        function openVerificationModal() { closeSettingsMenu(); document.getElementById('verification-modal').style.display = 'flex'; }
+        function saveVerificationAction() {
+            const ver = document.getElementById('ver-input').value;
+            if(ver) { localStorage.setItem('raju_verified', ver); showPopup("Verified", "✅ आपका अकाउंट वेरीफाई हो गया है!"); closeAllModals(); }
+            else { showPopup("Error", "कृपया मोबाइल नंबर या ईमेल दर्ज करें!"); }
+        }
+
+        function openBlockedUsersModal() { 
+            closeSettingsMenu(); 
+            document.getElementById('blocked-users-list').innerText = localStorage.getItem('raju_blocked') || "कोई यूजर ब्लॉक नहीं है।";
+            document.getElementById('blocked-modal').style.display = 'flex'; 
+        }
+
+        function openPrivacyModal() { 
+            closeSettingsMenu(); 
+            document.getElementById('private-acc-toggle').checked = localStorage.getItem('raju_private') === 'true';
+            document.getElementById('hide-status-toggle').checked = localStorage.getItem('raju_hide_status') === 'true';
+            document.getElementById('privacy-modal').style.display = 'flex'; 
+        }
+        function savePrivacyAction() {
+            localStorage.setItem('raju_private', document.getElementById('private-acc-toggle').checked);
+            localStorage.setItem('raju_hide_status', document.getElementById('hide-status-toggle').checked);
+            showPopup("Saved", "🔒 प्राइवेसी सेटिंग्स सेव हो गई हैं!");
+            closeAllModals();
+        }
+
+        function openLogoutModal() { 
+            closeSettingsMenu(); 
+            if(confirm("क्या आप वाकई लॉग आउट करना चाहते हैं?")) { localStorage.removeItem('raju_pass'); showPopup("Log Out", "🚪 आप लॉग आउट हो चुके हैं!"); }
+        }
+
+        function toggleFollow() {
+            isFollowing = !isFollowing;
+            const btn = document.getElementById('top-follow-btn-element');
+            const fCountElem = document.getElementById('followers-count');
+            if(isFollowing) { btn.innerText = "Following"; btn.classList.add('following'); baseFollowers += 1; }
+            else { btn.innerText = "Follow"; btn.classList.remove('following'); baseFollowers -= 1; }
+            fCountElem.innerText = baseFollowers.toLocaleString();
+        }
+
+        async function fetchProfile() {
+            const res = await fetch('/api/profile');
+            currentProfile = await res.json();
+            document.getElementById('profile-name-view').innerHTML = currentProfile.name;
+            document.getElementById('viewer-username').innerText = currentProfile.name;
+            document.getElementById('profile-bio-view').innerHTML = currentProfile.bio;
+            updateProfileLinks(currentProfile);
+        }
+
+        function openSettings() {
+            document.getElementById('edit-name').value = currentProfile.name || "";
+            document.getElementById('edit-bio').value = (currentProfile.bio || "").replace(/<br>/g, "\n");
+            document.getElementById('edit-yt').value = currentProfile.ytLink || "";
+            document.getElementById('edit-fb').value = currentProfile.fbLink || "";
+            document.getElementById('edit-other').value = currentProfile.otherLink || "";
+            document.getElementById('settings-modal').style.display = 'flex';
+        }
+        function closeSettings() { document.getElementById('settings-modal').style.display = 'none'; }
+        
+        async function saveProfile() {
+            const name = document.getElementById('edit-name').value;
+            const bio = document.getElementById('edit-bio').value.replace(/\n/g, "<br>");
+            const ytLink = document.getElementById('edit-yt').value;
+            const fbLink = document.getElementById('edit-fb').value;
+            const otherLink = document.getElementById('edit-other').value;
+            await fetch('/api/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, bio, ytLink, fbLink, otherLink }) });
+            closeSettings(); fetchProfile();
+        }
+
+        function updateProfileLinks(profile) {
+            const linkContainer = document.getElementById('bio-link-container');
+            linkContainer.innerHTML = "";
+            if (profile.ytLink) linkContainer.innerHTML += `<a href="${profile.ytLink}" target="_blank" class="bio-link">📺 YouTube Channel</a>`;
+            if (profile.fbLink) linkContainer.innerHTML += `<a href="${profile.fbLink}" target="_blank" class="bio-link">📘 Facebook Profile</a>`;
+            if (profile.otherLink) linkContainer.innerHTML += `<a href="${profile.otherLink}" target="_blank" class="bio-link">🔗 ${profile.otherLink.replace(/^https?:\/\//, '')}</a>`;
+        }
+
+        async function fetchNote() {
+            const res = await fetch('/api/note');
+            currentNote = await res.json();
+            let noteText = currentNote.text || "Note...";
+            if(currentNote.songName) noteText += ` 🎵 ${currentNote.songName}`;
+            document.getElementById('profile-note-bubble').innerText = noteText;
+        }
+        function openNoteModal() {
+            document.getElementById('modal-note-input').value = currentNote.text || "";
+            document.getElementById('note-selected-song').innerText = currentNote.songName ? "🎵 Selected: " + currentNote.songName : "🎵 No song selected";
+            noteChosenSong = { name: currentNote.songName || "", url: currentNote.songUrl || "" };
+            document.getElementById('note-modal').style.display = 'flex';
+        }
+        function closeNoteModal() { stopPreviewAudio(); document.getElementById('note-modal').style.display = 'none'; }
+
+        async function searchNoteMusic() {
+            const q = document.getElementById('note-song-query').value || 'Bhojpuri';
+            const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=4`);
+            const data = await res.json();
+            let html = '';
+            (data.results || []).forEach(s => {
+                if(s.previewUrl) {
+                    let safeName = s.trackName.replace(/'/g, "");
+                    html += `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px; background:#222; padding:4px; border-radius:4px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:85px;">🎵 ${safeName}</span><div style="display:flex; gap:3px;"><button onclick="playSongPreview('${s.previewUrl}')" style="background:#ff9900; color:#fff; border:none; padding:2px 4px; border-radius:3px; cursor:pointer; font-size:9px;">▶️ सुनें</button><button onclick="selectNoteSong('${safeName}', '${s.previewUrl}')" style="background:#0095f6; color:#fff; border:none; padding:2px 4px; border-radius:3px; cursor:pointer; font-size:9px;">Select</button></div></div>`;
+                }
+            });
+            document.getElementById('note-song-results').innerHTML = html || 'कोई गाना नहीं मिला';
+        }
+        function selectNoteSong(name, url) { stopPreviewAudio(); noteChosenSong = { name, url }; document.getElementById('note-selected-song').innerText = "🎵 Selected: " + name; }
+
+        async function saveNoteAction() {
+            const text = document.getElementById('modal-note-input').value;
+            stopPreviewAudio();
+            await fetch('/api/note', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, songName: noteChosenSong.name, songUrl: noteChosenSong.url }) });
+            closeNoteModal(); fetchNote();
+        }
+
+        async function fetchStories() {
+            const res = await fetch('/api/stories');
+            allStories = await res.json();
+            const badge = document.getElementById('story-count-badge');
+            if(allStories.length > 0) { badge.innerText = allStories.length; badge.style.display = 'block'; } else { badge.style.display = 'none'; }
+            const ringMedia = document.getElementById('profile-ring-media');
+            if(allStories.length > 0) {
+                const last = allStories[allStories.length - 1];
+                ringMedia.innerHTML = last.type === 'video' ? `<video src="${last.img}" autoplay muted loop style="width:100%; height:100%; border-radius:50%; object-fit:cover;"></video>` : `<img src="${last.img}" style="width:100%; height:100%; border-radius:50%; object-fit:cover;">`;
+            } else {
+                ringMedia.innerHTML = `<img src="https://picsum.photos/100" style="width:100%; height:100%; border-radius:50%; object-fit:cover;">`;
+            }
+        }
+        function handleRingClick() { if(allStories.length > 0) viewStory(0); else openStoryPicker(); }
+        function openStoryPicker() { document.getElementById('story-picker-screen').style.display = 'flex'; }
+        
+        function closeAllModals() {
+            stopPreviewAudio();
+            document.getElementById('story-picker-screen').style.display = 'none';
+            document.getElementById('viewer-modal').style.display = 'none';
+            document.getElementById('chat-drawer-modal').style.display = 'none';
+            document.getElementById('password-modal').style.display = 'none';
+            document.getElementById('verification-modal').style.display = 'none';
+            document.getElementById('blocked-modal').style.display = 'none';
+            document.getElementById('privacy-modal').style.display = 'none';
+            const aud = document.getElementById('story-audio'); if(aud) { aud.pause(); aud.currentTime = 0; aud.src = ""; }
+            const mediaContainer = document.getElementById('media-container'); if(mediaContainer) mediaContainer.innerHTML = "";
+        }
+
+        function handleFileSelected(input) {
+            if(input.files && input.files[0]) {
+                selectedFile = input.files[0];
+                document.getElementById('file-status').innerText = "✅ Selected: " + selectedFile.name;
+                document.getElementById('upload-controls').style.display = 'block';
+                searchStoryMusic();
+            }
+        }
+        
+        async function searchStoryMusic() {
+            const q = document.getElementById('song-query').value || 'Bhojpuri';
+            const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=4`);
+            const data = await res.json();
+            let html = '';
+            (data.results || []).forEach(s => {
+                if(s.previewUrl) {
+                    let safeName = s.trackName.replace(/'/g, "");
+                    html += `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; background:#222; padding:4px; border-radius:4px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:90px;">🎵 ${safeName}</span><div style="display:flex; gap:3px;"><button onclick="playSongPreview('${s.previewUrl}')" style="background:#ff9900; color:#fff; border:none; padding:2px 5px; border-radius:3px; cursor:pointer; font-size:10px;">▶️ सुनें</button><button onclick="selectStorySong(\`${safeName}\`, \`${s.previewUrl}\`)" style="background:#0095f6; color:#fff; border:none; padding:2px 5px; border-radius:3px; cursor:pointer; font-size:10px;">Select</button></div></div>`;
+                }
+            });
+            document.getElementById('story-song-results').innerHTML = html || 'कोई गाना नहीं मिला';
+        }
+
+        function playSongPreview(url) { const audio = document.getElementById('preview-audio-player'); audio.src = url; audio.play().catch(e => {}); }
+        function stopPreviewAudio() { const audio = document.getElementById('preview-audio-player'); audio.pause(); audio.currentTime = 0; }
+        function selectStorySong(name, url) { stopPreviewAudio(); chosenSong = { name: name, url: url }; document.getElementById('selected-song').innerText = "🎵 Selected: " + name; showPopup("Song Selected", `🎵 "${name}" गाना चुन लिया गया है!`); }
+        
+        async function uploadStory() {
+            if(!selectedFile) return;
+            stopPreviewAudio();
+            const fd = new FormData();
+            fd.append('storyFile', selectedFile);
+            fd.append('songName', chosenSong.name);
+            fd.append('songUrl', chosenSong.url);
+            const res = await fetch('/api/story', { method: 'POST', body: fd });
+            if(res.ok) { closeAllModals(); fetchStories(); }
+        }
+
+        function viewStory(index) {
+            if (allStories.length === 0) return;
+            if (index >= allStories.length) { closeAllModals(); return; }
+            currentIndex = index;
+            const story = allStories[currentIndex];
+            const container = document.getElementById('media-container');
+            container.innerHTML = story.type === 'video' ? `<video src="${story.img}" autoplay playsinline muted></video>` : `<img src="${story.img}">`;
+            document.getElementById('viewer-song-title').innerText = story.songName || "Song";
+            document.getElementById('like-count-display').innerText = (story.likes || 0);
+            renderComments(story.comments);
+            const aud = document.getElementById('story-audio');
+            if(story.songUrl) { aud.src = story.songUrl; aud.play().catch(e => {}); }
+            else {
+                aud.pause(); aud.src = "";
+                if (story.type !== 'video') {
+                    setTimeout(() => { if (document.getElementById('viewer-modal').style.display === 'flex' && currentIndex === index) { nextStory(); } }, 5000);
+                }
+            }
+            document.getElementById('viewer-modal').style.display = 'flex';
+        }
+
+        function renderComments(comments) {
+            const box = document.getElementById('comments-list-box');
+            if(!comments || comments.length === 0) { box.innerHTML = '<div style="color:#777; font-size:12px; text-align:center; margin-top:20px;">No messages yet.</div>'; return; }
+            box.innerHTML = comments.map(c => `<div class="comment-item">💬 ${c}</div>`).join('');
+        }
+
+        function openChatDrawer() { const story = allStories[currentIndex]; if(story) renderComments(story.comments); document.getElementById('chat-drawer-modal').style.display = 'flex'; }
+        function closeChatDrawer() { document.getElementById('chat-drawer-modal').style.display = 'none'; }
+        function nextStory() { const aud = document.getElementById('story-audio'); if(aud) { aud.pause(); aud.currentTime = 0; } if(currentIndex + 1 < allStories.length) { viewStory(currentIndex + 1); } else { closeAllModals(); } }
+
+        async function likeStory() {
+            const story = allStories[currentIndex];
+            await fetch(`/api/story/like/${story.id}`, { method: 'POST' });
+            fetchStories();
+            story.likes = (story.likes || 0) + 1;
+            document.getElementById('like-count-display').innerText = story.likes;
+        }
+
+        async function deleteActiveStory() {
+            const story = allStories[currentIndex];
+            if(!story) return;
+            if(!confirm("क्या आप वाकई इस स्टोरी को डिलीट करना चाहते हैं?")) return;
+            const res = await fetch(`/api/story/${story.id}`, { method: 'DELETE' });
+            if(res.ok) { closeAllModals(); fetchStories(); }
+        }
+
+        async function handleStoryComment(event) {
+            if(event.key === 'Enter') {
+                const input = document.getElementById('comment-input');
+                const commentText = input.value.trim();
+                if(commentText !== '') {
+                    const story = allStories[currentIndex];
+                    const res = await fetch(`/api/story/comment/${story.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ comment: commentText }) });
+                    if(res.ok) {
+                        const data = await res.json();
+                        story.comments = data.comments;
+                        renderComments(story.comments);
+                        input.value = '';
+                        openChatDrawer();
+                    }
+                }
+            }
+        }
+
+        // 🎯 एकदम सटीक व्यूज सिंक्रोनाइजेशन (रील्स और डैशबोर्ड बिल्कुल सेम चलेंगे)
+        async function fetchReels() {
+            const res = await fetch('/api/reels');
+            allReels = await res.json();
+            
+            const totalPosts = allReels.length;
+            document.getElementById('posts-count-display').innerText = totalPosts;
+
+            // रील्स के नीचे दिखने वाले व्यूज को आपस में जोड़कर असली टोटल निकालना
+            let calculatedViews = 0;
+            allReels.forEach(r => {
+                let vStr = (r.viewsDisplay || r.views || "1.5K").toString();
+                // अगर रील के व्यूज में 'K' है तो उसे हजार में बदलें
+                if(vStr.includes('K')) {
+                    calculatedViews += parseFloat(vStr) * 1000;
+                } else {
+                    calculatedViews += parseInt(vStr) || 1500;
+                }
+            });
+
+            // यदि अभी कोई रील नहीं है तो डिफ़ॉल्ट बेस व्यूज रखें
+            if(calculatedViews === 0) calculatedViews = 170000;
+
+            let formattedViews = calculatedViews >= 1000 ? (calculatedViews / 1000).toFixed(1) + 'K' : calculatedViews;
+            
+            document.getElementById('dash-views-summary').innerText = formattedViews + " views in the last 30 days.";
+            document.getElementById('dash-total-views').innerText = formattedViews;
+            document.getElementById('dash-total-posts').innerText = totalPosts;
+
+            renderReelsGrid();
+        }
+
+        function renderReelsGrid() {
+            const container = document.getElementById('reels-grid-container');
+            container.innerHTML = "";
+            if(allReels.length === 0) {
+                container.innerHTML = `<div style="grid-column: span 3; text-align:center; padding:40px; color:#777; font-size:12px;">No Reels Uploaded Yet</div>`;
+                return;
+            }
+            allReels.forEach((reel, idx) => {
+                let formattedViews = reel.views > 1000 ? (reel.views/1000).toFixed(1) + 'K' : (reel.views || 1.5 + 'K');
+                container.innerHTML += `
+                    <div class="reel-thumb-item" onclick="openPublicFeedAt(${idx})">
+                        <video src="${reel.videoUrl}" preload="metadata" muted playsinline></video>
+                        <div class="reel-views-badge">▶ ${formattedViews}</div>
+                        <button class="reel-options-dots" onclick="event.stopPropagation(); openReelOptions('${reel.id}')" title="Options">⋮</button>
+                    </div>`;
+            });
+        }
+
+        let reelToDeleteId = null;
+        function openReelOptions(id) { reelToDeleteId = id; document.getElementById('reel-options-modal').style.display = 'flex'; }
+        function closeReelOptionsModal() { document.getElementById('reel-options-modal').style.display = 'none'; reelToDeleteId = null; }
+
+        async function deleteSelectedReel() {
+            if(!reelToDeleteId) return;
+            if(!confirm("क्या आप वाकई इस रील को डिलीट करना चाहते हैं?")) return;
+            const res = await fetch(`/api/reel/${reelToDeleteId}`, { method: 'DELETE' });
+            if(res.ok) { closeReelOptionsModal(); fetchReels(); showPopup("Success", "रील डिलीट कर दी गई है!"); }
+        }
+
+        function openReelUploadModal() { document.getElementById('reel-upload-modal').style.display = 'flex'; }
+        function closeReelUploadModal() { stopPreviewAudio(); document.getElementById('reel-upload-modal').style.display = 'none'; }
+        
+        async function searchReelMusic() {
+            const q = document.getElementById('reel-song-query').value || 'Bhojpuri';
+            const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=4`);
+            const data = await res.json();
+            let html = '';
+            (data.results || []).forEach(s => {
+                if(s.previewUrl) {
+                    let safeName = s.trackName.replace(/'/g, "");
+                    html += `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; background:#222; padding:4px; border-radius:4px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:90px;">🎵 ${safeName}</span><div style="display:flex; gap:3px;"><button onclick="playSongPreview('${s.previewUrl}')" style="background:#ff9900; color:#fff; border:none; padding:2px 5px; border-radius:3px; cursor:pointer; font-size:10px;">▶️ सुनें</button><button onclick="selectReelSong(\`${safeName}\`, \`${s.previewUrl}\`)" style="background:#0095f6; color:#fff; border:none; padding:2px 5px; border-radius:3px; cursor:pointer; font-size:10px;">Select</button></div></div>`;
+                }
+            });
+            document.getElementById('reel-song-results').innerHTML = html || 'कोई गाना नहीं मिला';
+        }
+        function selectReelSong(name, url) { stopPreviewAudio(); reelChosenSong = { name, url }; document.getElementById('reel-selected-song').innerText = "🎵 " + name; showPopup("Song Selected", `🎵 "${name}" गाना चुन लिया गया है!`); }
+        
+        async function uploadReelAction() {
+            const fileInput = document.getElementById('reel-file-input');
+            const caption = document.getElementById('reel-caption-input').value;
+            if(!selectedFile && !fileInput.files[0]) { showPopup("Alert", "कृपया वीडियो फाइल चुनें!"); return; }
+            if(!selectedFile && fileInput.files[0]) { selectedFile = fileInput.files[0]; }
+            stopPreviewAudio();
+            const fd = new FormData();
+            fd.append('reelFile', selectedFile);
+            fd.append('caption', caption);
+            fd.append('songName', reelChosenSong.name);
+            fd.append('songUrl', reelChosenSong.url);
+            const res = await fetch('/api/reel', { method: 'POST', body: fd });
+            if(res.ok) { closeReelUploadModal(); fileInput.value = ""; document.getElementById('reel-caption-input').value = ""; selectedFile = null; fetchReels(); }
+        }
+
+        function useThisAudioForNewReel(songName, songUrl) {
+            closePublicFeed();
+            reelChosenSong = { name: songName, url: songUrl };
+            document.getElementById('reel-selected-song').innerText = "🎵 " + songName;
+            document.getElementById('reel-song-query').value = songName;
+            openReelUploadModal();
+            showPopup("Use Audio", `🎵 "${songName}" गाने को सेलेक्ट कर लिया गया है!`);
+        }
+
+        function openPublicFeed() { renderPublicFeedCards(0); }
+        function openPublicFeedAt(index) { renderPublicFeedCards(index); }
+
+        function renderPublicFeedCards(startIndex) {
+            const scrollBox = document.getElementById('public-feed-scroll-box');
+            scrollBox.innerHTML = "";
+            if(allReels.length === 0) {
+                scrollBox.innerHTML = `<div style="display:flex; justify-content:center; align-items:center; height:100vh; color:#777;">No Reels in Feed Yet</div>`;
+            } else {
+                allReels.forEach((reel, idx) => {
+                    scrollBox.innerHTML += `
+                        <div class="feed-reel-card" id="feed-card-${idx}">
+                            <video id="feed-vid-${idx}" src="${reel.videoUrl}" loop playsinline preload="none" muted></video>
+                            <div class="reel-overlay-info">
+                                <b>${currentProfile.name || "Raju Rangdar Chauhan 🔵"}</b>
+                                <p style="font-size:13px; margin:4px 0;">${reel.caption || ""}</p>
+                                <div style="font-size:11px; color:#ff9900; cursor:pointer; display:inline-block;" onclick="useThisAudioForNewReel('${reel.songName}', '${reel.songUrl}')">
+                                    🎵 <span>${reel.songName || "Original Audio"}</span> <span style="font-size:9px; background:#ff9900; color:#000; padding:1px 4px; border-radius:4px; font-weight:bold; margin-left:4px;">Use Audio</span>
+                                </div>
+                            </div>
+                            <div class="reel-actions-right">
+                                <div style="display:flex; flex-direction:column; align-items:center;">
+                                    <button class="reel-action-btn" onclick="likeFeedItem('${reel.id}', ${idx})">❤️</button>
+                                    <span class="reel-action-count" id="feed-like-cnt-${idx}">${reel.likes || 0}</span>
+                                </div>
+                                <div style="display:flex; flex-direction:column; align-items:center;">
+                                    <button class="reel-action-btn" onclick="openFeedCommentsDrawer('${reel.id}')" title="Comments">💬</button>
+                                    <span class="reel-action-count" id="feed-comm-cnt-${idx}">${(reel.comments || []).length}</span>
+                                </div>
+                                <div style="display:flex; flex-direction:column; align-items:center;">
+                                    <button class="reel-action-btn" onclick="shareFeedItem('${reel.videoUrl}')" title="Share">📤</button>
+                                    <span class="reel-action-count">Share</span>
+                                </div>
+                                <div style="display:flex; flex-direction:column; align-items:center;">
+                                    <button class="reel-action-btn" onclick="downloadFeedItem('${reel.videoUrl}')" title="Download">⬇️</button>
+                                    <span class="reel-action-count">Save</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            document.getElementById('public-feed-modal').style.display = 'flex';
+            setTimeout(() => {
+                const targetCard = document.getElementById(`feed-card-${startIndex}`);
+                if(targetCard) targetCard.scrollIntoView({ behavior: 'auto' });
+                playVisibleFeedReel();
+            }, 50);
+            scrollBox.onscroll = () => { playVisibleFeedReel(); };
+        }
+
+        function playVisibleFeedReel() {
+            const container = document.getElementById('public-feed-scroll-box');
+            const cards = container.getElementsByClassName('feed-reel-card');
+            const aud = document.getElementById('reel-audio-player');
+            let containerHeight = container.clientHeight;
+            Array.from(cards).forEach((card, idx) => {
+                let rect = card.getBoundingClientRect();
+                let vid = document.getElementById(`feed-vid-${idx}`);
+                if(vid) {
+                    if (rect.top >= -100 && rect.top <= containerHeight / 2) {
+                        vid.play().catch(e => {});
+                        let reel = allReels[idx];
+                        if (reel && reel.songUrl) { aud.src = reel.songUrl; aud.play().catch(e => {}); }
+                        else { aud.pause(); aud.src = ""; }
+                    } else { vid.pause(); vid.currentTime = 0; }
+                }
+            });
+        }
+
+        function closePublicFeed() {
+            const container = document.getElementById('public-feed-scroll-box');
+            const aud = document.getElementById('reel-audio-player');
+            container.innerHTML = ""; aud.pause(); aud.src = "";
+            document.getElementById('public-feed-modal').style.display = 'none';
+        }
+
+        async function likeFeedItem(id, idx) {
+            await fetch(`/api/reel/like/${id}`, { method: 'POST' });
+            let res = await fetch('/api/reels');
+            allReels = await res.json();
+            document.getElementById(`feed-like-cnt-${idx}`).innerText = allReels[idx].likes;
+        }
+
+        let activeCommentReelId = null;
+        function openFeedCommentsDrawer(id) {
+            activeCommentReelId = id;
+            const reel = allReels.find(r => r.id === id);
+            const box = document.getElementById('reel-comments-list-box');
+            if(reel) {
+                const comments = reel.comments || [];
+                box.innerHTML = comments.length === 0 ? '<div style="color:#777; font-size:12px; text-align:center; margin-top:20px;">No comments yet.</div>' : comments.map(c => `<div class="comment-item">💬 ${c}</div>`).join('');
+            }
+            document.getElementById('reel-comments-drawer-modal').style.display = 'flex';
+        }
+
+        function closeReelCommentsDrawer() { document.getElementById('reel-comments-drawer-modal').style.display = 'none'; }
+
+        async function postReelComment() {
+            const input = document.getElementById('reel-comment-input');
+            const text = input.value.trim();
+            if(text !== '' && activeCommentReelId) {
+                const res = await fetch(`/api/reel/comment/${activeCommentReelId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ comment: text }) });
+                if(res.ok) { let rRes = await fetch('/api/reels'); allReels = await rRes.json(); openFeedCommentsDrawer(activeCommentReelId); input.value = ''; fetchReels(); }
+            }
+        }
+        function handleReelCommentEnter(event) { if(event.key === 'Enter') postReelComment(); }
+
+        function shareFeedItem(videoUrl) {
+            navigator.clipboard.writeText(window.location.origin + videoUrl);
+            showPopup("Share Reel", "🔗 रील का लिंक कॉपी हो गया है!");
+        }
+
+        function downloadFeedItem(videoUrl) {
+            const a = document.createElement('a'); a.href = videoUrl; a.download = 'RajuReel.mp4';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            showPopup("Download", "📥 रील डाउनलोड हो रही है!");
+        }
+
+        socket.on('storyUpdate', () => fetchStories());
+        socket.on('profileUpdate', () => fetchProfile());
+        socket.on('noteUpdate', () => fetchNote());
+        socket.on('reelUpdate', () => fetchReels());
+
+        fetchProfile(); fetchStories(); fetchNote(); fetchReels();
+        function setMyProfilePic(imageUrl) {
+    const picElements = document.querySelectorAll('img[src*="picsum.photos"]');
+    picElements.forEach(img => {
+        img.src = imageUrl;
+    });
+    localStorage.setItem('my_custom_dp', imageUrl);
+}
+
+window.addEventListener('load', () => {
+    const savedDp = localStorage.getItem('my_custom_dp');
+    if (savedDp) {
+        const picElements = document.querySelectorAll('img[src*="picsum.photos"]');
+        picElements.forEach(img => {
+            img.src = savedDp;
+        });
+    }
+});
+function triggerDpUpload() {
+    let input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = e => {
+        let file = e.target.files[0];
+        let reader = new FileReader();
+        reader.onload = readerEvent => {
+            let content = readerEvent.target.result;
+            document.querySelectorAll('img').forEach(img => {
+                if(img.src.includes('picsum.photos') || img.id === 'my-profile-pic') {
+                    img.src = content;
+                }
+            });
+            localStorage.setItem('my_real_dp', content);
+        }
+        reader.readAsDataURL(file);
+    }
+    input.click();
+}
+
+
+</script>
+</body>
+</html>
+  
