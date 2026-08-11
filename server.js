@@ -3,6 +3,8 @@ const authRoutes = require('./routes/auth');
 const { requestLogger } = require('./utils/logger');
 const { rateLimiter } = require('./utils/rateLimiter');
 const { verifyApiKey } = require('./middleware/security');
+const adminRoutes = require('./routes/admin');
+const followRoutes = require('./routes/follow');
 
 
 const express = require('express');
@@ -192,7 +194,9 @@ app.delete('/api/reel/:id', (req, res) => {
     } else {
         res.status(404).send('Not found');
     }
-});
+}); app.use(adminRoutes);
+app.use(followRoutes);
+
  initDatabase();
 
 app.use(requestLogger);
