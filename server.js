@@ -1,6 +1,8 @@
 const { initDatabase } = require('./config/database');
 const authRoutes = require('./routes/auth');
 const { requestLogger } = require('./utils/logger');
+const { rateLimiter } = require('./utils/rateLimiter');
+const { verifyApiKey } = require('./middleware/security');
 
 
 const express = require('express');
