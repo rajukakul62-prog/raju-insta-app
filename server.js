@@ -1,3 +1,6 @@
+const { initDatabase } = require('./config/database');
+const authRoutes = require('./routes/auth');
+const { requestLogger } = require('./utils/logger');
 
 
 const express = require('express');
@@ -188,6 +191,11 @@ app.delete('/api/reel/:id', (req, res) => {
         res.status(404).send('Not found');
     }
 });
+ initDatabase();
+
+app.use(requestLogger);
+
+app.use('/api/auth', authRoutes);
 
 server.listen(3000, '0.0.0.0', () => {
     console.log('🚀 Server running on port 3000');
