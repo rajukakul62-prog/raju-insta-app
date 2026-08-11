@@ -5,6 +5,7 @@ const { rateLimiter } = require('./utils/rateLimiter');
 const { verifyApiKey } = require('./middleware/security');
 const adminRoutes = require('./routes/admin');
 const followRoutes = require('./routes/follow');
+const uploadFixRoutes = require('./routes/uploadFix');
 
 
 const express = require('express');
@@ -196,6 +197,7 @@ app.delete('/api/reel/:id', (req, res) => {
     }
 }); app.use(adminRoutes);
 app.use(followRoutes);
+app.use(uploadFixRoutes);
 
  initDatabase();
 
